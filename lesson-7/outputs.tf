@@ -1,0 +1,9 @@
+output "ecr_repository_url" { value = module.ecr.repository_url }
+output "cluster_name" { value = module.eks.cluster_name }
+output "cluster_endpoint" { value = module.eks.cluster_endpoint }
+output "configure_kubectl" { value = "aws eks update-kubeconfig --region ${local.aws_region} --name ${module.eks.cluster_name}" }
+output "vpc_id" { value = data.aws_vpc.existing.id }
+output "private_subnet_ids" { value = data.aws_subnets.private.ids }
+output "s3_state_bucket" { value = module.s3_backend.s3_bucket_name }
+output "dynamodb_lock_table" { value = module.s3_backend.dynamodb_table_name }
+output "nat_gateway_id" { value = aws_nat_gateway.eks.id }
