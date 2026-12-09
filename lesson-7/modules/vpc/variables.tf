@@ -22,3 +22,9 @@ variable "vpc_name" {
   description = "Назва VPC для тегів ресурсів"
   type        = string
 }
+
+variable "eks_cluster_name" {
+  description = "Назва EKS-кластера для тегів підмереж (порожньо, якщо EKS не використовується)"
+  type        = string
+  default     = ""
+}

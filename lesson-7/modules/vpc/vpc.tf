@@ -9,6 +9,13 @@ resource "aws_vpc" "main" {
   }
 }
 
+locals {
+  # Теги, за якими EKS знаходить підмережі для LoadBalancer.
+  eks_cluster_tag = var.eks_cluster_name == "" ? {} : {
+    "kubernetes.io/cluster/${var.eks_cluster_name}" = "shared"
+  }
+}
+
 # Публічні підмережі: по одній у кожній зоні доступності.
 resource "aws_subnet" "public" {
   count = length(var.public_subnets)
@@ -18,10 +25,14 @@ resource "aws_subnet" "public" {
   availability_zone       = var.availability_zones[count.index]
   map_public_ip_on_launch = true
 
-  tags = {
-    Name = "${var.vpc_name}-public-${count.index + 1}"
-    Tier = "public"
-  }
+  tags = merge(
+    {
+      Name                     = "${var.vpc_name}-public-${count.index + 1}"
+      Tier                     = "public"
+      "kubernetes.io/role/elb" = "1"
+    },
+    local.eks_cluster_tag
+  )
 }
 
 # Приватні підмережі: по одній у кожній зоні доступності.
@@ -32,10 +43,14 @@ resource "aws_subnet" "private" {
   cidr_block        = var.private_subnets[count.index]
   availability_zone = var.availability_zones[count.index]
 
-  tags = {
-    Name = "${var.vpc_name}-private-${count.index + 1}"
-    Tier = "private"
-  }
+  tags = merge(
+    {
+      Name                              = "${var.vpc_name}-private-${count.index + 1}"
+      Tier                              = "private"
+      "kubernetes.io/role/internal-elb" = "1"
+    },
+    local.eks_cluster_tag
+  )
 }
 
 # Шлюз для доступу публічних підмереж до інтернету.
