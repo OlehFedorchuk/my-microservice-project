@@ -55,23 +55,29 @@ resource "helm_release" "argo_apps" {
     })
   ]
 
-  # Креденшели для приватного репозиторію — не потрапляють у plan у відкритому вигляді
-  set {
-    name  = "repositories[0].name"
-    value = "charts-repo"
-  }
-  set {
-    name  = "repositories[0].url"
-    value = var.charts_repo_url
-  }
-  set {
-    name  = "repositories[0].username"
-    value = var.github_username
-  }
-  set_sensitive {
-    name  = "repositories[0].password"
-    value = var.github_token
-  }
+  # Креденшели репозиторію (синтаксис Helm-провайдера 3.x: set — список об'єктів).
+  # Токен передається через set_sensitive і не показується в plan.
+  set = [
+    {
+      name  = "repositories[0].name"
+      value = "charts-repo"
+    },
+    {
+      name  = "repositories[0].url"
+      value = var.charts_repo_url
+    },
+    {
+      name  = "repositories[0].username"
+      value = var.github_username
+    },
+  ]
+
+  set_sensitive = [
+    {
+      name  = "repositories[0].password"
+      value = var.github_token
+    },
+  ]
 
   depends_on = [helm_release.argo_cd]
 }
