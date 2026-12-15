@@ -20,9 +20,11 @@ locals {
   private_subnets    = ["10.0.4.0/24", "10.0.5.0/24", "10.0.6.0/24"]
   availability_zones = ["eu-west-2a", "eu-west-2b", "eu-west-2c"]
 
-  # t3.small (ДЗ-7) замало: на ньому максимум 11 подів, а Jenkins + Argo CD + Kaniko
+  # t3.small (ДЗ-7) замало: максимум 11 подів на вузол, а Jenkins + Argo CD + Kaniko
   # + Django + системні поди потребують ~25 подів і ~5 ГБ RAM.
-  node_instance_types = ["t3.medium"]
+  # t3.medium недоступний на AWS Free Tier, тому беремо m7i-flex.large
+  # (входить у Free Tier: 2 vCPU, 8 ГБ RAM, до 29 подів на вузол).
+  node_instance_types = ["m7i-flex.large"]
   node_desired_size   = 2
   node_min_size       = 2
   node_max_size       = 4

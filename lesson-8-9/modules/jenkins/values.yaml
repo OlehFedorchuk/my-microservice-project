@@ -3,6 +3,20 @@
 # потрапляє одинарний, і цю змінну вже підставляє JCasC, а не Terraform.
 
 controller:
+  # Чарт 5.7.15 за замовчуванням ставить Jenkins 2.479.2, а плагіни без версій
+  # завантажуються найновіші й потребують новішого ядра (до 2.528+).
+  # Тег lts-jdk21 завжди вказує на актуальний LTS-реліз Jenkins.
+  image:
+    tag: "lts-jdk21"
+    pullPolicy: Always
+
+  # Чарт 5.7.15 генерує в JCasC crumbIssuer.standard.excludeClientIPFromCrumb,
+  # а в новому Jenkins цього параметра вже немає, і старт падає.
+  # Вимикаємо цей блок: CSRF-захист у Jenkins однаково увімкнений за замовчуванням.
+  csrf:
+    defaultCrumbIssuer:
+      enabled: false
+
   admin:
     username: admin
     # пароль генерується чартом і зберігається в secret "jenkins"
