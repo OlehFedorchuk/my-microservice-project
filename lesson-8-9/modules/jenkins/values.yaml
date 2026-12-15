@@ -1,0 +1,113 @@
+# Рендериться через templatefile() у jenkins.tf.
+# Подвійний долар перед фігурною дужкою — екранування: у фінальний YAML
+# потрапляє одинарний, і цю змінну вже підставляє JCasC, а не Terraform.
+
+controller:
+  admin:
+    username: admin
+    # пароль генерується чартом і зберігається в secret "jenkins"
+
+  serviceType: LoadBalancer
+  servicePort: 80
+
+  resources:
+    requests:
+      cpu: "500m"
+      memory: "1Gi"
+    limits:
+      cpu: "1500m"
+      memory: "3Gi"
+
+  installPlugins:
+    - kubernetes
+    - workflow-aggregator
+    - git
+    - configuration-as-code
+    - job-dsl
+    - credentials-binding
+    - github
+    - pipeline-stage-view
+    - ws-cleanup
+    - timestamper
+
+  # GitHub-креденшели з k8s Secret "github-credentials" монтуються як файли
+  # і доступні в JCasC як $${github-credentials-username} / $${github-credentials-token}
+  additionalExistingSecrets:
+    - name: github-credentials
+      keyName: username
+    - name: github-credentials
+      keyName: token
+
+  JCasC:
+    defaultConfig: true
+    configScripts:
+      credentials: |
+        credentials:
+          system:
+            domainCredentials:
+              - credentials:
+                  - usernamePassword:
+                      scope: GLOBAL
+                      id: github-token
+                      description: "GitHub PAT для clone/push"
+                      username: "$${github-credentials-username}"
+                      password: "$${github-credentials-token}"
+
+      global-env: |
+        jenkins:
+          globalNodeProperties:
+            - envVars:
+                env:
+                  - key: ECR_REPOSITORY
+                    value: "${ecr_repository}"
+                  - key: AWS_REGION
+                    value: "${aws_region}"
+                  - key: CHARTS_REPO_URL
+                    value: "${charts_repo_url}"
+                  - key: CHART_VALUES_PATH
+                    value: "${chart_values_path}"
+                  - key: APP_CONTEXT_DIR
+                    value: "${app_context_dir}"
+
+      seed-job: |
+        jobs:
+          - script: >
+              pipelineJob('django-ci-cd') {
+                description('Build Django image with Kaniko -> push to ECR -> bump Helm chart tag')
+                properties {
+                  pipelineTriggers {
+                    triggers {
+                      pollSCM { scmpoll_spec('H/2 * * * *') }
+                    }
+                  }
+                }
+                definition {
+                  cpsScm {
+                    scm {
+                      git {
+                        remote {
+                          url('${app_repo_url}')
+                          credentials('github-token')
+                        }
+                        branches('*/main')
+                      }
+                    }
+                    scriptPath('${jenkinsfile_path}')
+                    lightweight(true)
+                  }
+                }
+              }
+
+serviceAccount:
+  create: false
+  name: ${service_account}
+
+# Агенти (поди з Kaniko + Git) описуються в Jenkinsfile; тут лише налаштування хмари
+agent:
+  enabled: true
+  namespace: jenkins
+
+persistence:
+  enabled: true
+  storageClass: ${storage_class}
+  size: 10Gi
