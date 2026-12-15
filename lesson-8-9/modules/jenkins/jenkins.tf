@@ -163,11 +163,11 @@ resource "helm_release" "jenkins" {
 
   values = [
     templatefile("${path.module}/values.yaml", {
-      service_account = kubernetes_service_account_v1.jenkins.metadata[0].name
-      storage_class   = kubernetes_storage_class_v1.ebs_sc.metadata[0].name
-      ecr_repository  = var.ecr_repository_url
-      aws_region      = var.aws_region
-      app_repo_url    = var.app_repo_url
+      service_account   = kubernetes_service_account_v1.jenkins.metadata[0].name
+      storage_class     = kubernetes_storage_class_v1.ebs_sc.metadata[0].name
+      ecr_repository    = var.ecr_repository_url
+      aws_region        = var.aws_region
+      app_repo_url      = var.app_repo_url
       charts_repo_url   = var.charts_repo_url
       chart_values_path = var.chart_values_path
       app_context_dir   = var.app_context_dir

@@ -21,7 +21,7 @@ EKS: Deployment / Service (LoadBalancer) / ConfigMap / HPA
 ```
 
 - **Регіон:** `eu-west-2`
-- **Кластер:** `django-eks`, 2 вузли `t3.medium` у приватних підмережах
+- **Кластер:** `django-eks`, 2 вузли `m7i-flex.large` (Free Tier) у приватних підмережах
 - **Образ:** ECR `django-app`, теги незмінні (`IMMUTABLE`): кожна збірка Jenkins отримує новий тег
 
 > EKS, вузли EC2, NAT Gateway і три LoadBalancer-и (Jenkins, Argo CD, Django) платні. Після перевірки виконайте розділ «Видалення ресурсів».
@@ -34,7 +34,7 @@ EKS: Deployment / Service (LoadBalancer) / ConfigMap / HPA
 | `modules/jenkins` | **новий**: Helm release Jenkins, JCasC, IAM-роль для Kaniko → ECR, StorageClass gp3 |
 | `modules/argo_cd` | **новий**: Helm release Argo CD + чарт `charts/` з Application і Repository |
 | `main.tf` | провайдери kubernetes/helm, Metrics Server через Terraform, модулі jenkins і argo_cd |
-| Вузли | `t3.small` → `t3.medium`: на `t3.small` максимум 11 подів, а потрібно ~25 |
+| Вузли | `t3.small` → `m7i-flex.large`: на `t3.small` максимум 11 подів, а потрібно ~25; `t3.medium` недоступний на Free Tier |
 | `Jenkinsfile` | **новий**: збірка, push, оновлення чарта |
 | `charts/django-app` | без змін, лише коментар про рядки, які оновлює Jenkins |
 
@@ -134,7 +134,7 @@ kubectl -n django create secret generic django-secrets \
 
 ```sh
 terraform output jenkins_url
-eval "$(terraform output -raw jenkins_admin_password_command)"   # пароль admin
+eval "$(terraform output -raw jenkins_admin_password_command)"; echo   # пароль admin
 ```
 
 JCasC створює все автоматично:
@@ -151,7 +151,7 @@ JCasC створює все автоматично:
 
 ```sh
 terraform output argocd_url
-eval "$(terraform output -raw argocd_admin_password_command)"   # пароль admin
+eval "$(terraform output -raw argocd_admin_password_command)"; echo   # пароль admin
 ```
 
 Application `django` стежить за `lesson-8-9/charts/django-app` у гілці `main`. Увімкнено `automated` (`prune` + `selfHeal`), `CreateNamespace=true`, Git опитується кожні 60 с. Назва Application є назвою Helm release, тому ресурси називаються як у ДЗ-7: `django`, `django-config`.
@@ -207,5 +207,22 @@ aws eks list-clusters --region eu-west-2
 | Application і Repository | `modules/argo_cd/jenkins.tf` → `modules/argo_cd/charts/` |
 | Кроки пайплайна | `Jenkinsfile` |
 | Образ, змінні ConfigMap, HPA | `charts/django-app/values.yaml` |
+
+## Відомі проблеми та їх вирішення
+
+| Симптом | Причина | Рішення (вже в коді) |
+| --- | --- | --- |
+| Node group `CREATE_FAILED`: *instance type is not eligible for Free Tier* | Акаунт на Free Tier, `t3.medium` заборонений | `node_instance_types = ["m7i-flex.large"]` у `main.tf` |
+| `jenkins-0` в `Init:CrashLoopBackOff`, у лозі init: *requires a greater version of Jenkins* | Чарт 5.7.15 ставить старий Jenkins 2.479.2, а плагіни найновіші | `controller.image.tag: lts-jdk21` у `modules/jenkins/values.yaml` |
+| `jenkins-0` в `CrashLoopBackOff`, у лозі: *DefaultCrumbIssuer : excludeClientIPFromCrumb* | Чарт генерує параметр, якого немає в новому Jenkins | `controller.csrf.defaultCrumbIssuer.enabled: false` |
+| `terraform apply`: *cannot re-use a name that is still in use* | У кластері лишився зламаний Helm-реліз | `helm uninstall jenkins -n jenkins`, потім `terraform apply` |
+
+Діагностика Jenkins:
+
+```sh
+kubectl -n jenkins get pods
+kubectl -n jenkins logs jenkins-0 -c init --tail=60                  # якщо Init:...
+kubectl -n jenkins logs jenkins-0 -c jenkins --previous --tail=100   # якщо CrashLoopBackOff
+```
 
 > Версії Helm-чартів: Jenkins `5.7.15` (`modules/jenkins/variables.tf`), Argo CD `7.7.11` (`modules/argo_cd/variables.tf`). Перевірте актуальні версії командою `helm search repo jenkins/jenkins --versions` / `helm search repo argo/argo-cd --versions`.
