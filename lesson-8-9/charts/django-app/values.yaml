@@ -1,0 +1,28 @@
+# Рядки `  repository:` і `  tag:` у блоці image оновлює Jenkins (sed у Jenkinsfile).
+# Не змінюйте їхній відступ (2 пробіли) і не додавайте інших ключів
+# `repository`/`tag` з таким самим відступом.
+replicaCount: 2
+image:
+  repository: "342998332104.dkr.ecr.eu-west-2.amazonaws.com/django-app"
+  tag: "v1"
+  pullPolicy: IfNotPresent
+containerPort: 8000
+service:
+  type: LoadBalancer
+  port: 80
+  targetPort: 8000
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+env:
+  POSTGRES_DB: django_db
+  POSTGRES_USER: django_user
+  POSTGRES_HOST: db
+  POSTGRES_PORT: "5432"
+  DEBUG: "false"
+  ALLOWED_HOSTS: "*"
+secretEnv:
+  enabled: true
+  name: django-secrets
