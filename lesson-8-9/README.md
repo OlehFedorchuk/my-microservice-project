@@ -15,7 +15,7 @@ git push → Jenkins (Kaniko + Git)
            Argo CD (auto-sync) → EKS: Deployment, Service, ConfigMap, HPA
 ```
 
-## Розгортання
+## 1. Як застосувати Terraform
 
 Потрібні: AWS CLI, Terraform, kubectl, GitHub PAT (classic) зі scope `repo`.
 
@@ -61,9 +61,7 @@ kubectl -n django create secret generic django-secrets \
 kubectl apply -f k8s/postgres.yaml
 ```
 
-## Перевірка
-
-**Jenkins:**
+## 2. Як перевірити Jenkins job
 
 ```sh
 terraform output jenkins_url
@@ -72,7 +70,7 @@ eval "$(terraform output -raw jenkins_admin_password_command)"; echo   # пар�
 
 Job `django-ci-cd` створюється автоматично. Збірку запускає коміт у `main` репозиторію `my-microservice-project`. Успішний білд: зелені етапи **Build & Push (Kaniko)** і **Update Helm chart**, у `django-app-charts` з'являється коміт `ci: django image tag -> ...`.
 
-**Argo CD:**
+## 3. Як побачити результат в Argo CD
 
 ```sh
 terraform output argocd_url
@@ -80,7 +78,7 @@ eval "$(terraform output -raw argocd_admin_password_command)"; echo   # паро
 kubectl -n argocd get applications       # django   Synced   Healthy
 ```
 
-**Застосунок:**
+Застосунок у браузері:
 
 ```sh
 kubectl -n django exec deployment/django -- python manage.py migrate
