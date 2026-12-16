@@ -17,7 +17,7 @@ variable "app_repo_url" {
 }
 
 variable "charts_repo_url" {
-  description = "HTTPS URL репозиторію з Helm-чартом (за ним стежить Argo CD). Може збігатися з app_repo_url"
+  description = "HTTPS URL окремого репозиторію з Helm-чартом (за ним стежить Argo CD, у нього Jenkins пушить новий тег)"
   type        = string
 }
 
@@ -36,5 +36,5 @@ variable "jenkinsfile_path" {
 variable "chart_path" {
   description = "Шлях до Helm-чарта в репозиторії з чартом"
   type        = string
-  default     = "lesson-8-9/charts/django-app"
+  default     = "charts/django-app"
 }
