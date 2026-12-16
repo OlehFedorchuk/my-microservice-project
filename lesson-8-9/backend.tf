@@ -5,11 +5,11 @@
 # розкоментуйте блок і виконайте `terraform init -migrate-state` (див. README).
 # Перед `terraform destroy` закоментуйте його знову.
 terraform {
-  backend "s3" {
-    bucket         = "terraform-state-342998332104-lesson-8-9"
-    key            = "lesson-8-9/terraform.tfstate"
-    region         = "eu-west-2"
-    encrypt        = true
-    dynamodb_table = "terraform-locks-lesson-8-9"
-  }
+  # backend "s3" {
+  #   bucket         = "terraform-state-342998332104-lesson-8-9"
+  #   key            = "lesson-8-9/terraform.tfstate"
+  #   region         = "eu-west-2"
+  #   encrypt        = true
+  #   dynamodb_table = "terraform-locks-lesson-8-9"
+  # }
 }
