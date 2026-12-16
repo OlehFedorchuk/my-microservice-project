@@ -169,11 +169,16 @@ eval "$(terraform output -raw jenkins_admin_password_command)"; echo   # пар�
 
 Агент збірки — тимчасовий pod з контейнерами `kaniko` і `git`, ServiceAccount `jenkins-sa`. Права на push в ECR він отримує через IRSA, без статичних AWS-ключів.
 
-Щоб запустити збірку, змініть щось у `django-docker/` і запуште в `main`. Якщо останній коміт у `main` від Jenkins (`[skip ci]`), збірка пропуститься, тому для першого запуску на новому кластері зробіть порожній коміт:
+Збірку запускає будь-який ваш коміт у `main`. Наприклад, змініть текст головної сторінки в `django-docker/config/urls.py`, закомітьте в гілку і злийте PR у `main`:
 
 ```sh
-git commit --allow-empty -m "trigger Jenkins build" && git push origin main
+git add django-docker/config/urls.py
+git commit -m "django: update home page"
+git push origin lesson-8-9
+# GitHub: Pull request lesson-8-9 → main → Merge
 ```
+
+Протягом ~2 хвилин Jenkins запускає білд. Коміти самого Jenkins (`[skip ci]`) збірку не запускають: такі білди завершуються зі статусом `Skipped: commit from Jenkins`.
 
 Успішний білд: етапи **Build & Push (Kaniko)** і **Update Helm chart** зелені. Результат:
 
