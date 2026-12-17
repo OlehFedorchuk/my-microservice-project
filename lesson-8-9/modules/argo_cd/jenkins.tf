@@ -81,12 +81,3 @@ resource "helm_release" "argo_apps" {
 
   depends_on = [helm_release.argo_cd]
 }
-
-data "kubernetes_service_v1" "argocd_server" {
-  metadata {
-    name      = "${var.name}-server"
-    namespace = var.namespace
-  }
-
-  depends_on = [helm_release.argo_cd]
-}

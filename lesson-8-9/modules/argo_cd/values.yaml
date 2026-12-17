@@ -11,7 +11,8 @@ configs:
 
 server:
   service:
-    type: LoadBalancer
+    # Не відкриваємо Argo CD в інтернет: доступ через kubectl port-forward
+    type: ClusterIP
     servicePortHttp: 80
 
   resources:

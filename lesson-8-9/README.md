@@ -63,8 +63,10 @@ kubectl apply -f k8s/postgres.yaml
 
 ## 2. Як перевірити Jenkins job
 
+Jenkins не відкритий в інтернет. Відкрийте тунель в окремому терміналі й залиште його працювати:
+
 ```sh
-terraform output jenkins_url
+kubectl -n jenkins port-forward svc/jenkins 8080:8080      # http://localhost:8080
 eval "$(terraform output -raw jenkins_admin_password_command)"; echo   # пароль admin
 ```
 
@@ -73,7 +75,7 @@ Job `django-ci-cd` створюється автоматично. Збірку �
 ## 3. Як побачити результат в Argo CD
 
 ```sh
-terraform output argocd_url
+kubectl -n argocd port-forward svc/argocd-server 8081:80   # http://localhost:8081 (окремий термінал)
 eval "$(terraform output -raw argocd_admin_password_command)"; echo   # пароль admin
 kubectl -n argocd get applications       # django   Synced   Healthy
 ```
