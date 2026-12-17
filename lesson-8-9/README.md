@@ -78,6 +78,8 @@ eval "$(terraform output -raw argocd_admin_password_command)"; echo   # паро
 kubectl -n argocd get applications       # django   Synced   Healthy
 ```
 
+> **Перше розгортання на чистому акаунті:** ECR новий і порожній, тому поди `django` стоять у стані `ImagePullBackOff`, доки перша збірка Jenkins не запушить образ і не оновить тег у чарті. Це очікувано: після зеленого білда Argo CD сам розгорне образ, і поди стануть `Running`.
+
 Застосунок у браузері:
 
 ```sh
