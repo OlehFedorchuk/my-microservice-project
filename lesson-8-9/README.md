@@ -51,32 +51,67 @@ terraform apply
 terraform init -migrate-state
 ```
 
-**5. Secret і PostgreSQL.** Створіть `~/django-secrets.env` з `DJANGO_SECRET_KEY=...` і `POSTGRES_PASSWORD=...`:
+**5. Підключіть kubectl.** Новий кластер має нову адресу, тому kubeconfig треба оновити після кожного розгортання:
 
 ```sh
+export KUBECONFIG=~/.kube/config        # якщо у вас кілька кластерів
 aws eks update-kubeconfig --region eu-west-2 --name django-eks
+kubectl get nodes                       # 2 вузли Ready
+```
+
+**6. Secret і PostgreSQL.** Створіть файл `~/django-secrets.env` (поза проєктом, у Git не потрапляє):
+
+```text
+DJANGO_SECRET_KEY=довгий-випадковий-рядок
+POSTGRES_PASSWORD=надійний-пароль
+```
+
+```sh
 kubectl create namespace django --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n django create secret generic django-secrets \
   --from-env-file="$HOME/django-secrets.env" --dry-run=client -o yaml | kubectl apply -f -
+```
+
+PostgreSQL бере змінні з ConfigMap `django-config`, який створює Argo CD. Дочекайтеся його появи, потім запустіть базу:
+
+```sh
+kubectl -n django get configmap django-config    # має існувати
 kubectl apply -f k8s/postgres.yaml
+kubectl -n django rollout status deployment/db
 ```
 
 ## 2. Як перевірити Jenkins job
 
-Jenkins не відкритий в інтернет. Відкрийте тунель в окремому терміналі й залиште його працювати:
+Jenkins не відкритий в інтернет, доступ через тунель `port-forward`. Він займає термінал, поки працює, тому потрібні два вікна.
+
+**Термінал 1** — тунель (залиште відкритим):
 
 ```sh
-kubectl -n jenkins port-forward svc/jenkins 8080:8080      # http://localhost:8080
-eval "$(terraform output -raw jenkins_admin_password_command)"; echo   # пароль admin
+kubectl -n jenkins port-forward svc/jenkins 8080:8080
 ```
 
-Job `django-ci-cd` створюється автоматично. Збірку запускає коміт у `main` репозиторію `my-microservice-project`. Успішний білд: зелені етапи **Build & Push (Kaniko)** і **Update Helm chart**, у `django-app-charts` з'являється коміт `ci: django image tag -> ...`.
+**Термінал 2** — пароль (логін `admin`), потім відкрийте http://localhost:8080:
+
+```sh
+cd my-microservice-project/lesson-8-9   # terraform output працює лише з цієї теки
+export KUBECONFIG=~/.kube/config
+eval "$(terraform output -raw jenkins_admin_password_command)"; echo
+```
+
+Job `django-ci-cd` створюється автоматично. Збірку запускає коміт у `main` репозиторію `my-microservice-project` (Jenkins перевіряє репозиторій кожні 2 хвилини); щоб не чекати — **Build Now**. Успішний білд: зелені етапи **Build & Push (Kaniko)** і **Update Helm chart**, у `django-app-charts` з'являється коміт `ci: django image tag -> ...`.
 
 ## 3. Як побачити результат в Argo CD
 
+Так само через тунель. **Термінал 1** (залиште відкритим):
+
 ```sh
-kubectl -n argocd port-forward svc/argocd-server 8081:80   # http://localhost:8081 (окремий термінал)
-eval "$(terraform output -raw argocd_admin_password_command)"; echo   # пароль admin
+kubectl -n argocd port-forward svc/argocd-server 8081:80
+```
+
+**Термінал 2** (з теки `lesson-8-9`, як вище) — пароль (логін `admin`), потім відкрийте http://localhost:8081:
+
+```sh
+eval "$(terraform output -raw argocd_admin_password_command)"; echo
 kubectl -n argocd get applications       # django   Synced   Healthy
 ```
 
