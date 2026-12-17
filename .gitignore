@@ -1,2 +1,10 @@
 .env*
 .DS_Store
+
+# Terraform state
+*.tfstate
+*.tfstate.*
+
+# Python cache
+__pycache__/
+*.pyc
