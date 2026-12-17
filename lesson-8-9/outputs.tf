@@ -11,8 +11,10 @@ output "nat_gateway_id" { value = module.vpc.nat_gateway_id }
 
 # Jenkins
 output "jenkins_url" { value = module.jenkins.jenkins_url }
+output "jenkins_port_forward_command" { value = module.jenkins.port_forward_command }
 output "jenkins_admin_password_command" { value = module.jenkins.admin_password_command }
 
 # Argo CD
 output "argocd_url" { value = module.argo_cd.argocd_server }
+output "argocd_port_forward_command" { value = module.argo_cd.port_forward_command }
 output "argocd_admin_password_command" { value = module.argo_cd.admin_password_command }

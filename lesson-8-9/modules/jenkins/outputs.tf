@@ -7,11 +7,12 @@ output "jenkins_namespace" {
 }
 
 output "jenkins_url" {
-  description = "Зовнішня адреса Jenkins (LoadBalancer може з'явитись через 1-3 хв)"
-  value = try(
-    "http://${data.kubernetes_service_v1.jenkins.status[0].load_balancer[0].ingress[0].hostname}",
-    "kubectl get svc jenkins -n ${helm_release.jenkins.namespace}"
-  )
+  description = "Jenkins не відкритий в інтернет: адреса працює, поки запущено port-forward"
+  value       = "http://localhost:8080"
+}
+
+output "port_forward_command" {
+  value = "kubectl -n ${helm_release.jenkins.namespace} port-forward svc/jenkins 8080:8080"
 }
 
 output "admin_password_command" {

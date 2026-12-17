@@ -14,7 +14,7 @@ metadata:
   labels:
     jenkins-agent: kaniko-git
 spec:
-  serviceAccountName: jenkins-sa   # IRSA: IAM-роль з правом push в ECR
+  serviceAccountName: jenkins-sa   # лише IRSA (push в ECR), без прав у Kubernetes
   containers:
     - name: kaniko
       image: gcr.io/kaniko-project/executor:v1.23.2-debug
@@ -25,7 +25,7 @@ spec:
           cpu: 500m
           memory: 1Gi
     - name: git
-      image: alpine/git:latest
+      image: alpine/git:2.56.1
       command: ["cat"]
       tty: true
 """

@@ -3,12 +3,11 @@
 # потрапляє одинарний, і цю змінну вже підставляє JCasC, а не Terraform.
 
 controller:
-  # Чарт 5.7.15 за замовчуванням ставить Jenkins 2.479.2, а плагіни без версій
-  # завантажуються найновіші й потребують новішого ядра (до 2.528+).
-  # Тег lts-jdk21 завжди вказує на актуальний LTS-реліз Jenkins.
+  # Закріплена версія Jenkins LTS: повторне розгортання дає той самий результат.
+  # (Чарт 5.7.15 за замовчуванням ставить застарілий 2.479.2.)
   image:
-    tag: "lts-jdk21"
-    pullPolicy: Always
+    tag: "2.580.3-lts-jdk21"
+    pullPolicy: IfNotPresent
 
   # Чарт 5.7.15 генерує в JCasC crumbIssuer.standard.excludeClientIPFromCrumb,
   # а в новому Jenkins цього параметра вже немає, і старт падає.
@@ -21,8 +20,10 @@ controller:
     username: admin
     # пароль генерується чартом і зберігається в secret "jenkins"
 
-  serviceType: LoadBalancer
-  servicePort: 80
+  # Не відкриваємо Jenkins в інтернет: доступ через kubectl port-forward
+  serviceType: ClusterIP
+  servicePort: 8080
+  jenkinsUrl: "http://localhost:8080/"
 
   resources:
     requests:
@@ -32,17 +33,21 @@ controller:
       cpu: "1500m"
       memory: "3Gi"
 
+  # Закріплені версії плагінів (сумісні з Jenkins 2.580.3).
+  # Залежності ставляться в мінімально потрібних версіях, а не "найновіших на сьогодні".
+  installLatestPlugins: false
+  installLatestSpecifiedPlugins: false
   installPlugins:
-    - kubernetes
-    - workflow-aggregator
-    - git
-    - configuration-as-code
-    - job-dsl
-    - credentials-binding
-    - github
-    - pipeline-stage-view
-    - ws-cleanup
-    - timestamper
+    - kubernetes:4568.v451eb_61b_83ea_
+    - workflow-aggregator:608.v67378e9d3db_1
+    - git:5.11.0
+    - configuration-as-code:2133.ve570217cdb_cd
+    - job-dsl:3752.vb_199526b_20c3
+    - credentials-binding:728.v902a_273b_8947
+    - github:1.47.0
+    - pipeline-stage-view:2.41
+    - ws-cleanup:0.49
+    - timestamper:1.30
 
   # GitHub-креденшели з k8s Secret "github-credentials" монтуються як файли
   # і доступні в JCasC як $${github-credentials-username} / $${github-credentials-token}
@@ -112,9 +117,11 @@ controller:
                 }
               }
 
+# Service Account контролера: чарт створює його разом із правами на поди агентів.
+# Агенти (Kaniko) працюють під окремим jenkins-sa (див. Jenkinsfile).
 serviceAccount:
-  create: false
-  name: ${service_account}
+  create: true
+  name: jenkins
 
 # Агенти (поди з Kaniko + Git) описуються в Jenkinsfile; тут лише налаштування хмари
 agent:

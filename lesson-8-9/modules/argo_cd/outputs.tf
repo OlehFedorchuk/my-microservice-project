@@ -3,11 +3,12 @@ output "argocd_namespace" {
 }
 
 output "argocd_server" {
-  description = "Адреса UI Argo CD (LoadBalancer може з'явитись через 1-3 хв)"
-  value = try(
-    "http://${data.kubernetes_service_v1.argocd_server.status[0].load_balancer[0].ingress[0].hostname}",
-    "kubectl get svc ${var.name}-server -n ${var.namespace}"
-  )
+  description = "Argo CD не відкритий в інтернет: адреса працює, поки запущено port-forward"
+  value       = "http://localhost:8081"
+}
+
+output "port_forward_command" {
+  value = "kubectl -n ${var.namespace} port-forward svc/${var.name}-server 8081:80"
 }
 
 output "admin_password_command" {

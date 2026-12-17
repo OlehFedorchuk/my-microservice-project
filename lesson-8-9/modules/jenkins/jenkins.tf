@@ -23,7 +23,10 @@ resource "kubernetes_storage_class_v1" "ebs_sc" {
 }
 
 # ---------------------------------------------------------------------------
-# IRSA: Service Account для Jenkins і його агентів (Kaniko) з правом push в ECR
+# IRSA: окремий Service Account лише для агентів збірки (Kaniko).
+# Він має тільки IAM-право push в ECR і жодних прав у Kubernetes.
+# Контролер Jenkins працює під власним SA "jenkins", який створює чарт
+# разом із правами на керування подами агентів.
 # ---------------------------------------------------------------------------
 data "aws_iam_policy_document" "jenkins_assume" {
   statement {
@@ -96,45 +99,6 @@ resource "kubernetes_service_account_v1" "jenkins" {
   }
 }
 
-# Jenkins-контролеру потрібні права створювати поди агентів у своєму namespace
-resource "kubernetes_role_v1" "jenkins_agents" {
-  metadata {
-    name      = "jenkins-agents"
-    namespace = kubernetes_namespace_v1.jenkins.metadata[0].name
-  }
-
-  rule {
-    api_groups = [""]
-    resources  = ["pods", "pods/exec", "pods/log", "persistentvolumeclaims", "events"]
-    verbs      = ["create", "delete", "get", "list", "patch", "update", "watch"]
-  }
-
-  rule {
-    api_groups = [""]
-    resources  = ["secrets"]
-    verbs      = ["get"]
-  }
-}
-
-resource "kubernetes_role_binding_v1" "jenkins_agents" {
-  metadata {
-    name      = "jenkins-agents"
-    namespace = kubernetes_namespace_v1.jenkins.metadata[0].name
-  }
-
-  role_ref {
-    api_group = "rbac.authorization.k8s.io"
-    kind      = "Role"
-    name      = kubernetes_role_v1.jenkins_agents.metadata[0].name
-  }
-
-  subject {
-    kind      = "ServiceAccount"
-    name      = kubernetes_service_account_v1.jenkins.metadata[0].name
-    namespace = kubernetes_namespace_v1.jenkins.metadata[0].name
-  }
-}
-
 # ---------------------------------------------------------------------------
 # GitHub креденшели: монтуються в Jenkins і читаються JCasC
 # ---------------------------------------------------------------------------
@@ -163,7 +127,6 @@ resource "helm_release" "jenkins" {
 
   values = [
     templatefile("${path.module}/values.yaml", {
-      service_account   = kubernetes_service_account_v1.jenkins.metadata[0].name
       storage_class     = kubernetes_storage_class_v1.ebs_sc.metadata[0].name
       ecr_repository    = var.ecr_repository_url
       aws_region        = var.aws_region
@@ -176,14 +139,7 @@ resource "helm_release" "jenkins" {
   ]
 
   depends_on = [
-    kubernetes_role_binding_v1.jenkins_agents,
+    kubernetes_service_account_v1.jenkins,
     kubernetes_secret_v1.github,
   ]
-}
-
-data "kubernetes_service_v1" "jenkins" {
-  metadata {
-    name      = helm_release.jenkins.name
-    namespace = helm_release.jenkins.namespace
-  }
 }
