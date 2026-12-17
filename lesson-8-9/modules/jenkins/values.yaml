@@ -33,9 +33,10 @@ controller:
       cpu: "1500m"
       memory: "3Gi"
 
-  # Закріплені версії плагінів (сумісні з Jenkins 2.580.3).
-  # Залежності ставляться в мінімально потрібних версіях, а не "найновіших на сьогодні".
-  installLatestPlugins: false
+  # Закріплені версії основних плагінів (сумісні з Jenkins 2.580.3).
+  # Залежності ставляться найновіші: мінімальні версії залежностей (installLatestPlugins: false)
+  # виявилися несумісними з новим ядром, і декларативний pipeline не виконувався.
+  installLatestPlugins: true
   installLatestSpecifiedPlugins: false
   installPlugins:
     - kubernetes:4568.v451eb_61b_83ea_
