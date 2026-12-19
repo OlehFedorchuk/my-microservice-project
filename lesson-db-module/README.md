@@ -2,10 +2,10 @@
 
 Модуль `modules/rds` створює базу даних PostgreSQL або MySQL у двох режимах:
 
-| `use_aurora` | Що створюється |
-| --- | --- |
-| `false` (за замовчуванням) | одна **RDS-інстанс** (`aws_db_instance`) |
-| `true` | **Aurora Cluster** (`aws_rds_cluster`) + **writer** (`aws_rds_cluster_instance`), а при `multi_az = true` ще й reader |
+| `use_aurora`               | Що створюється                                                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `false` (за замовчуванням) | одна **RDS-інстанс** (`aws_db_instance`)                                                                              |
+| `true`                     | **Aurora Cluster** (`aws_rds_cluster`) + **writer** (`aws_rds_cluster_instance`), а при `multi_az = true` ще й reader |
 
 В обох режимах модуль автоматично створює:
 
@@ -84,85 +84,85 @@ module "db" {
 
 ### Тип і розмір бази
 
-| Змінна | Тип | За замовчуванням | Опис |
-| --- | --- | --- | --- |
-| `name` | `string` | `"app-db"` | префікс для всіх ресурсів: ідентифікатор інстансу/кластера, subnet group, security group, parameter group |
-| `use_aurora` | `bool` | `false` | `false` — RDS-інстанс, `true` — Aurora Cluster + writer |
-| `engine` | `string` | `"postgres"` | `postgres` або `mysql`. Для Aurora модуль сам підставляє `aurora-postgresql` / `aurora-mysql` |
-| `engine_version` | `string` | `"17.10"` | версія рушія. 17.10 доступна і в RDS, і в Aurora PostgreSQL |
-| `parameter_group_family` | `string` | `null` | сімейство parameter group. `null` — визначається автоматично: `postgres17`, `aurora-postgresql17`, `mysql8.4`, `aurora-mysql8.0` |
-| `instance_class` | `string` | `null` | `null` — `db.t3.micro` для RDS (Free Tier) або `db.t4g.medium` для Aurora (найменший підтримуваний) |
-| `multi_az` | `bool` | `false` | RDS: резервна копія в іншій зоні. Aurora: додатковий reader-інстанс для автоматичного перемикання |
+| Змінна                   | Тип      | За замовчуванням | Опис                                                                                                                             |
+| ------------------------ | -------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                   | `string` | `"app-db"`       | префікс для всіх ресурсів: ідентифікатор інстансу/кластера, subnet group, security group, parameter group                        |
+| `use_aurora`             | `bool`   | `false`          | `false` — RDS-інстанс, `true` — Aurora Cluster + writer                                                                          |
+| `engine`                 | `string` | `"postgres"`     | `postgres` або `mysql`. Для Aurora модуль сам підставляє `aurora-postgresql` / `aurora-mysql`                                    |
+| `engine_version`         | `string` | `"17.10"`        | версія рушія. 17.10 доступна і в RDS, і в Aurora PostgreSQL                                                                      |
+| `parameter_group_family` | `string` | `null`           | сімейство parameter group. `null` — визначається автоматично: `postgres17`, `aurora-postgresql17`, `mysql8.4`, `aurora-mysql8.0` |
+| `instance_class`         | `string` | `null`           | `null` — `db.t3.micro` для RDS (Free Tier) або `db.t4g.medium` для Aurora (найменший підтримуваний)                              |
+| `multi_az`               | `bool`   | `false`          | RDS: резервна копія в іншій зоні. Aurora: додатковий reader-інстанс для автоматичного перемикання                                |
 
 ### База і доступ
 
-| Змінна | Тип | За замовчуванням | Опис |
-| --- | --- | --- | --- |
-| `db_name` | `string` | `"app"` | база, яка створюється при запуску |
-| `username` | `string` | `"app_admin"` | ім'я адміністратора |
-| `password` | `string` (sensitive) | `null` | `null` — AWS генерує пароль і зберігає його в Secrets Manager, тож пароль не потрапляє в стан Terraform |
-| `port` | `number` | `null` | `null` — 5432 для PostgreSQL, 3306 для MySQL |
+| Змінна     | Тип                  | За замовчуванням | Опис                                                                                                    |
+| ---------- | -------------------- | ---------------- | ------------------------------------------------------------------------------------------------------- |
+| `db_name`  | `string`             | `"app"`          | база, яка створюється при запуску                                                                       |
+| `username` | `string`             | `"app_admin"`    | ім'я адміністратора                                                                                     |
+| `password` | `string` (sensitive) | `null`           | `null` — AWS генерує пароль і зберігає його в Secrets Manager, тож пароль не потрапляє в стан Terraform |
+| `port`     | `number`             | `null`           | `null` — 5432 для PostgreSQL, 3306 для MySQL                                                            |
 
 ### Мережа
 
-| Змінна | Тип | За замовчуванням | Опис |
-| --- | --- | --- | --- |
-| `vpc_id` | `string` | — | VPC для Security Group (**обов'язкова**) |
-| `subnet_ids` | `list(string)` | — | підмережі для DB Subnet Group, щонайменше дві в різних зонах (**обов'язкова**) |
-| `allowed_cidr_blocks` | `list(string)` | `[]` | CIDR, з яких дозволено підключення (напр. CIDR VPC) |
-| `allowed_security_group_ids` | `list(string)` | `[]` | Security Group, з яких дозволено підключення (напр. SG вузлів EKS) |
-| `publicly_accessible` | `bool` | `false` | публічна адреса бази |
+| Змінна                       | Тип            | За замовчуванням | Опис                                                                           |
+| ---------------------------- | -------------- | ---------------- | ------------------------------------------------------------------------------ |
+| `vpc_id`                     | `string`       | —                | VPC для Security Group (**обов'язкова**)                                       |
+| `subnet_ids`                 | `list(string)` | —                | підмережі для DB Subnet Group, щонайменше дві в різних зонах (**обов'язкова**) |
+| `allowed_cidr_blocks`        | `list(string)` | `[]`             | CIDR, з яких дозволено підключення (напр. CIDR VPC)                            |
+| `allowed_security_group_ids` | `list(string)` | `[]`             | Security Group, з яких дозволено підключення (напр. SG вузлів EKS)             |
+| `publicly_accessible`        | `bool`         | `false`          | публічна адреса бази                                                           |
 
 ### Параметри бази (parameter group)
 
-| Змінна | Тип | За замовчуванням | PostgreSQL | MySQL |
-| --- | --- | --- | --- | --- |
-| `max_connections` | `number` | `100` | `max_connections` | `max_connections` |
-| `log_statement` | `string` | `"ddl"` | `log_statement`: `none`, `ddl`, `mod`, `all` | `all` вмикає `general_log`, інше — вимикає |
-| `work_mem` | `number` | `4096` | `work_mem`, КБ | `sort_buffer_size` (переводиться в байти) |
-| `extra_parameters` | `map(string)` | `{}` | будь-які інші параметри `{ назва = значення }` | те саме |
+| Змінна             | Тип           | За замовчуванням | PostgreSQL                                     | MySQL                                      |
+| ------------------ | ------------- | ---------------- | ---------------------------------------------- | ------------------------------------------ |
+| `max_connections`  | `number`      | `100`            | `max_connections`                              | `max_connections`                          |
+| `log_statement`    | `string`      | `"ddl"`          | `log_statement`: `none`, `ddl`, `mod`, `all`   | `all` вмикає `general_log`, інше — вимикає |
+| `work_mem`         | `number`      | `4096`           | `work_mem`, КБ                                 | `sort_buffer_size` (переводиться в байти)  |
+| `extra_parameters` | `map(string)` | `{}`             | будь-які інші параметри `{ назва = значення }` | те саме                                    |
 
 `log_statement` і `work_mem` існують лише в PostgreSQL, тому для MySQL модуль використовує найближчі за змістом параметри. `max_connections` у PostgreSQL статичний: нове значення застосовується після перезапуску бази.
 
 ### Сховище, бекапи, обслуговування
 
-| Змінна | Тип | За замовчуванням | Опис |
-| --- | --- | --- | --- |
-| `allocated_storage` | `number` | `20` | лише RDS: диск, ГБ (Aurora масштабує сховище сама) |
-| `max_allocated_storage` | `number` | `0` | лише RDS: межа автозбільшення диска, `0` — вимкнено |
-| `storage_type` | `string` | `"gp3"` | лише RDS: `gp2`, `gp3`, `io1`, `io2` |
-| `storage_encrypted` | `bool` | `true` | шифрування даних на диску |
-| `backup_retention_period` | `number` | `1` | днів зберігання автоматичних бекапів (1–35) |
-| `deletion_protection` | `bool` | `false` | захист від видалення (у продакшні — `true`) |
-| `skip_final_snapshot` | `bool` | `true` | не робити знімок при видаленні (у продакшні — `false`) |
-| `apply_immediately` | `bool` | `true` | застосовувати зміни одразу, а не у вікні обслуговування |
-| `auto_minor_version_upgrade` | `bool` | `false` | автооновлення мінорної версії. `false` — версія лишається рівно `engine_version` |
-| `allow_major_version_upgrade` | `bool` | `false` | дозволити оновлення мажорної версії (17 → 18) |
-| `tags` | `map(string)` | `{}` | теги для всіх ресурсів |
+| Змінна                        | Тип           | За замовчуванням | Опис                                                                             |
+| ----------------------------- | ------------- | ---------------- | -------------------------------------------------------------------------------- |
+| `allocated_storage`           | `number`      | `20`             | лише RDS: диск, ГБ (Aurora масштабує сховище сама)                               |
+| `max_allocated_storage`       | `number`      | `0`              | лише RDS: межа автозбільшення диска, `0` — вимкнено                              |
+| `storage_type`                | `string`      | `"gp3"`          | лише RDS: `gp2`, `gp3`, `io1`, `io2`                                             |
+| `storage_encrypted`           | `bool`        | `true`           | шифрування даних на диску                                                        |
+| `backup_retention_period`     | `number`      | `1`              | днів зберігання автоматичних бекапів (1-35)                                      |
+| `deletion_protection`         | `bool`        | `false`          | захист від видалення (у продакшні — `true`)                                      |
+| `skip_final_snapshot`         | `bool`        | `true`           | не робити знімок при видаленні (у продакшні — `false`)                           |
+| `apply_immediately`           | `bool`        | `true`           | застосовувати зміни одразу, а не у вікні обслуговування                          |
+| `auto_minor_version_upgrade`  | `bool`        | `false`          | автооновлення мінорної версії. `false` — версія лишається рівно `engine_version` |
+| `allow_major_version_upgrade` | `bool`        | `false`          | дозволити оновлення мажорної версії (17 → 18)                                    |
+| `tags`                        | `map(string)` | `{}`             | теги для всіх ресурсів                                                           |
 
 ## Виводи
 
-| Вивід | Опис |
-| --- | --- |
-| `endpoint` | адреса для підключення (для Aurora — writer) |
-| `reader_endpoint` | лише Aurora: адреса для читання |
-| `port`, `db_name`, `username` | параметри підключення |
-| `master_user_secret_arn` | ARN секрету з паролем у Secrets Manager |
-| `engine`, `engine_version`, `instance_class`, `is_aurora` | що саме створено |
-| `security_group_id`, `subnet_group_name`, `parameter_group_name`, `cluster_parameter_group_name` | створені ресурси |
+| Вивід                                                                                            | Опис                                         |
+| ------------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| `endpoint`                                                                                       | адреса для підключення (для Aurora — writer) |
+| `reader_endpoint`                                                                                | лише Aurora: адреса для читання              |
+| `port`, `db_name`, `username`                                                                    | параметри підключення                        |
+| `master_user_secret_arn`                                                                         | ARN секрету з паролем у Secrets Manager      |
+| `engine`, `engine_version`, `instance_class`, `is_aurora`                                        | що саме створено                             |
+| `security_group_id`, `subnet_group_name`, `parameter_group_name`, `cluster_parameter_group_name` | створені ресурси                             |
 
 ## Як змінити тип бази, engine, клас інстансу
 
-| Що змінити | Як | Що станеться |
-| --- | --- | --- |
-| **RDS → Aurora** | `use_aurora = true` (у цьому проєкті: `terraform apply -var use_aurora=true`) | RDS-інстанс видаляється, створюється Aurora-кластер. **Дані не переносяться** — спершу зробіть бекап. На Free plan див. [Як перевірити](#як-перевірити) |
-| **PostgreSQL → MySQL** | `engine = "mysql"`, `engine_version = "8.4.5"` (RDS) або `"8.0.mysql_aurora.3.10.0"` (Aurora) | нова база; parameter group і порт (3306) підбираються автоматично |
-| **Мажорна версія** | `engine_version = "18.4"` + `allow_major_version_upgrade = true` | створюється нова parameter group (`postgres18`), потім база оновлюється |
-| **Клас інстансу** | `instance_class = "db.t4g.small"` | інстанс змінює розмір на місці (кілька хвилин недоступності) |
-| **Відмовостійкість** | `multi_az = true` | RDS: standby в іншій зоні; Aurora: додається reader |
-| **Розмір диска** | `allocated_storage = 50` або `max_allocated_storage = 100` | лише RDS, диск збільшується без простою |
-| **Параметри** | `max_connections`, `log_statement`, `work_mem` або `extra_parameters` | оновлюється parameter group |
-| **Власний пароль** | `password = var.db_password` | замість Secrets Manager (пароль потрапить у стан Terraform) |
+| Що змінити             | Як                                                                                            | Що станеться                                                                                                                                            |
+| ---------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **RDS → Aurora**       | `use_aurora = true` (у цьому проєкті: `terraform apply -var use_aurora=true`)                 | RDS-інстанс видаляється, створюється Aurora-кластер. **Дані не переносяться** — спершу зробіть бекап. На Free plan див. [Як перевірити](#як-перевірити) |
+| **PostgreSQL → MySQL** | `engine = "mysql"`, `engine_version = "8.4.5"` (RDS) або `"8.0.mysql_aurora.3.10.0"` (Aurora) | нова база; parameter group і порт (3306) підбираються автоматично                                                                                       |
+| **Мажорна версія**     | `engine_version = "18.4"` + `allow_major_version_upgrade = true`                              | створюється нова parameter group (`postgres18`), потім база оновлюється                                                                                 |
+| **Клас інстансу**      | `instance_class = "db.t4g.small"`                                                             | інстанс змінює розмір на місці (кілька хвилин недоступності)                                                                                            |
+| **Відмовостійкість**   | `multi_az = true`                                                                             | RDS: standby в іншій зоні; Aurora: додається reader                                                                                                     |
+| **Розмір диска**       | `allocated_storage = 50` або `max_allocated_storage = 100`                                    | лише RDS, диск збільшується без простою                                                                                                                 |
+| **Параметри**          | `max_connections`, `log_statement`, `work_mem` або `extra_parameters`                         | оновлюється parameter group                                                                                                                             |
+| **Власний пароль**     | `password = var.db_password`                                                                  | замість Secrets Manager (пароль потрапить у стан Terraform)                                                                                             |
 
 Доступні версії для вашого регіону:
 
@@ -326,7 +326,8 @@ kubectl -n django get pods             # django і db — Running
 ```sh
 kubectl -n argocd delete application django
 kubectl delete namespace django          # видаляє LoadBalancer Django, інакше VPC не видалиться
-# закоментуйте backend "s3" у backend.tf
+# закоментуйте backend "s3" у backend.tf — стан повернеться з S3 у локальний файл,
+# бо бакет S3 теж буде видалено
 terraform init -migrate-state
-terraform destroy                        # якщо зараз Aurora: terraform destroy -var use_aurora=true
+terraform destroy
 ```
