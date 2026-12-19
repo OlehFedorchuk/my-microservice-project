@@ -13,7 +13,7 @@
 - **Security Group** — доступ лише на порт БД (5432 / 3306) і лише з дозволених CIDR або Security Group;
 - **Parameter Group** з базовими параметрами `max_connections`, `log_statement`, `work_mem` (для Aurora — ще й cluster parameter group).
 
-Решта проєкту (VPC, EKS, ECR, Jenkins, Argo CD, Helm-чарт) — з попереднього ДЗ.
+Модуль підключено в `main.tf` разом з рештою інфраструктури проєкту: VPC, EKS, ECR, Jenkins, Argo CD. База створюється в приватних підмережах VPC і доступна з кластера EKS.
 
 ```text
 modules/rds/
