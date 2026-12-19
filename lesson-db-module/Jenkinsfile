@@ -1,0 +1,133 @@
+// ДЗ-8-9: Kaniko build -> push в ECR -> оновлення тегу в Helm-чарті -> push у main.
+// Argo CD бачить новий коміт і синхронізує застосунок у кластері.
+//
+// Глобальні змінні задаються через JCasC (modules/jenkins/values.yaml):
+//   ECR_REPOSITORY, AWS_REGION, CHARTS_REPO_URL, CHART_VALUES_PATH, APP_CONTEXT_DIR
+
+pipeline {
+  agent {
+    kubernetes {
+      yaml """
+apiVersion: v1
+kind: Pod
+metadata:
+  labels:
+    jenkins-agent: kaniko-git
+spec:
+  serviceAccountName: jenkins-sa   # лише IRSA (push в ECR), без прав у Kubernetes
+  containers:
+    - name: kaniko
+      image: gcr.io/kaniko-project/executor:v1.23.2-debug
+      command: ["/busybox/cat"]
+      tty: true
+      resources:
+        requests:
+          cpu: 500m
+          memory: 1Gi
+    - name: git
+      image: alpine/git:2.56.1
+      command: ["cat"]
+      tty: true
+"""
+    }
+  }
+
+  options {
+    timestamps()
+    disableConcurrentBuilds()
+    buildDiscarder(logRotator(numToKeepStr: '20'))
+  }
+
+  stages {
+    stage('Prepare') {
+      steps {
+        script {
+          // Коміт, зроблений самим Jenkins (оновлення тегу), не має запускати нову збірку
+          def lastMessage = sh(script: 'git log -1 --pretty=%B', returnStdout: true).trim()
+          env.SKIP_BUILD = lastMessage.contains('[skip ci]') ? 'true' : 'false'
+          if (env.SKIP_BUILD == 'true') {
+            currentBuild.result = 'NOT_BUILT'
+            currentBuild.description = 'Skipped: commit from Jenkins'
+          }
+
+          def shortSha = env.GIT_COMMIT ? env.GIT_COMMIT.take(7) : 'manual'
+          // ECR з IMMUTABLE-тегами: кожна збірка отримує новий унікальний тег
+          env.IMAGE_TAG = "v1.0.${env.BUILD_NUMBER}-${shortSha}"
+        }
+        echo "Image: ${env.ECR_REPOSITORY}:${env.IMAGE_TAG} (skip=${env.SKIP_BUILD})"
+      }
+    }
+
+    stage('Build & Push (Kaniko)') {
+      when { expression { env.SKIP_BUILD != 'true' } }
+      steps {
+        container('kaniko') {
+          sh '''
+            # Автентифікація в ECR через вбудований docker-credential-ecr-login,
+            # AWS-креди приходять з IRSA (ServiceAccount jenkins-sa)
+            mkdir -p /kaniko/.docker
+            echo '{"credsStore":"ecr-login"}' > /kaniko/.docker/config.json
+
+            /kaniko/executor \
+              --context "$WORKSPACE/$APP_CONTEXT_DIR" \
+              --dockerfile "$WORKSPACE/$APP_CONTEXT_DIR/Dockerfile" \
+              --destination "$ECR_REPOSITORY:$IMAGE_TAG" \
+              --snapshot-mode=redo \
+              --use-new-run
+          '''
+        }
+      }
+    }
+
+    stage('Update Helm chart') {
+      when { expression { env.SKIP_BUILD != 'true' } }
+      steps {
+        container('git') {
+          withCredentials([usernamePassword(credentialsId: 'github-token',
+                                            usernameVariable: 'GIT_USER',
+                                            passwordVariable: 'GIT_TOKEN')]) {
+            sh '''
+              set -e
+              git config --global --add safe.directory '*'
+              git config --global user.email "jenkins@ci.local"
+              git config --global user.name  "Jenkins CI"
+
+              rm -rf charts-repo
+              REPO_PATH="${CHARTS_REPO_URL#https://}"
+              git clone --depth 1 --branch main "https://${GIT_USER}:${GIT_TOKEN}@${REPO_PATH}" charts-repo
+              cd charts-repo
+
+              # Рядки з відступом 2 пробіли всередині блоку image:
+              sed -i "s|^  repository:.*|  repository: \\"${ECR_REPOSITORY}\\"|" "$CHART_VALUES_PATH"
+              sed -i "s|^  tag:.*|  tag: \\"${IMAGE_TAG}\\"|" "$CHART_VALUES_PATH"
+
+              echo "----- image block -----"
+              grep -A3 '^image:' "$CHART_VALUES_PATH"
+
+              git add "$CHART_VALUES_PATH"
+              if git diff --cached --quiet; then
+                echo "Nothing to commit"
+              else
+                git commit -m "ci: django image tag -> ${IMAGE_TAG} [skip ci]"
+                git push origin main
+              fi
+            '''
+          }
+        }
+      }
+    }
+  }
+
+  post {
+    success {
+      script {
+        if (env.SKIP_BUILD != 'true') {
+          echo "Pushed ${env.ECR_REPOSITORY}:${env.IMAGE_TAG}; Argo CD synchronizes the new tag."
+        }
+      }
+    }
+    always {
+      cleanWs()
+    }
+  }
+}
