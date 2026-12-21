@@ -1,0 +1,55 @@
+# Конфігурація kube-prometheus-stack для навчального кластера EKS (2 вузли).
+
+# Короткі імена ресурсів: сервіси monitoring-prometheus, grafana
+fullnameOverride: monitoring
+
+# --- Grafana -----------------------------------------------------------------
+grafana:
+  fullnameOverride: grafana   # svc/grafana, secret/grafana
+  service:
+    type: ClusterIP
+    port: 80
+  # пароль admin задає Terraform (set_sensitive у monitoring.tf)
+  defaultDashboardsEnabled: true   # Kubernetes / Compute Resources, Node Exporter тощо
+  defaultDashboardsTimezone: browser
+  resources:
+    requests:
+      cpu: 100m
+      memory: 192Mi
+
+# --- Prometheus --------------------------------------------------------------
+prometheus:
+  service:
+    type: ClusterIP
+  prometheusSpec:
+    retention: 2d
+    # збирати ServiceMonitor/PodMonitor з усіх namespace, а не лише з цього релізу
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+      limits:
+        memory: 1536Mi
+
+# Alertmanager для цього завдання не потрібен
+alertmanager:
+  enabled: false
+
+# Компоненти control plane EKS керує AWS: їхні метрики недоступні зсередини кластера,
+# тож вимикаємо, щоб у Prometheus не було "down"-таргетів.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+prometheusOperator:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
