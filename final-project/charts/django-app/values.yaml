@@ -1,0 +1,27 @@
+# Рядки `  repository:` і `  tag:` у блоці image оновлює Jenkins (sed у Jenkinsfile).
+# Не змінюйте їхній відступ (2 пробіли) і не додавайте інших ключів
+# `repository`/`tag` з таким самим відступом.
+replicaCount: 2
+image:
+  repository: "342998332104.dkr.ecr.eu-west-2.amazonaws.com/django-app"
+  tag: "v1.0.5-e272d1d"
+  pullPolicy: IfNotPresent
+containerPort: 8000
+service:
+  type: LoadBalancer
+  port: 80
+  targetPort: 8000
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+# Несекретні змінні -> ConfigMap. Підключення до бази (POSTGRES_HOST, POSTGRES_PORT,
+# POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD) і DJANGO_SECRET_KEY приходять із
+# Secret django-secrets, який створює Terraform з виводів модуля rds.
+env:
+  DEBUG: "false"
+  ALLOWED_HOSTS: "*"
+secretEnv:
+  enabled: true
+  name: django-secrets

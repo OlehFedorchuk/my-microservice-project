@@ -1,0 +1,28 @@
+# Значення за замовчуванням. Terraform (jenkins.tf) перевизначає їх
+# реальними URL репозиторію та креденшелами.
+
+applications: []
+#  - name: django-app
+#    project: default
+#    source:
+#      repoURL: https://github.com/<user>/<repo>.git
+#      targetRevision: main
+#      path: charts/django-app
+#      helm:
+#        valueFiles:
+#          - values.yaml
+#    destination:
+#      server: https://kubernetes.default.svc
+#      namespace: django
+#    syncPolicy:
+#      automated:
+#        prune: true
+#        selfHeal: true
+#      syncOptions:
+#        - CreateNamespace=true
+
+repositories: []
+#  - name: charts-repo
+#    url: https://github.com/<user>/<repo>.git
+#    username: <github-user>
+#    password: <github-token>

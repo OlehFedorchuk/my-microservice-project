@@ -1,0 +1,15 @@
+# Скопіюйте в terraform.tfvars (він у .gitignore) і підставте свої значення.
+
+github_username = "your-github-user"
+github_token    = "ghp_xxxxxxxxxxxxxxxxxxxx" # PAT (classic) зі scope repo: доступ до обох репозиторіїв
+
+# Репозиторій застосунку: код Django (final-project/Django/) і Jenkinsfile
+app_repo_url = "https://github.com/your-github-user/my-microservice-project.git"
+
+# Окремий репозиторій з Helm-чартом: за ним стежить Argo CD, у нього Jenkins пушить тег
+charts_repo_url = "https://github.com/your-github-user/django-app-charts.git"
+
+# Значення за замовчуванням (змініть, якщо структура репозиторіїв інша):
+# app_context_dir  = "final-project/Django"
+# jenkinsfile_path = "final-project/Django/Jenkinsfile"
+# chart_path       = "charts/django-app"
