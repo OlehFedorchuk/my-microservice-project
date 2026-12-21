@@ -16,6 +16,11 @@ resource "helm_release" "kube_prometheus_stack" {
   version          = var.chart_version
   timeout          = 900
 
+  # Не чекати, поки Helm видалить усі об'єкти: при uninstall оператор зникає
+  # раніше за Prometheus, і його finalizer блокує видалення до таймауту.
+  # Залишки зникають разом із кластером EKS.
+  wait = false
+
   values = [file("${path.module}/values.yaml")]
 
   set_sensitive = [
