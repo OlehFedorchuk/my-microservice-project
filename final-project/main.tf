@@ -94,6 +94,7 @@ module "eks" {
   node_desired_size   = local.node_desired_size
   node_min_size       = local.node_min_size
   node_max_size       = local.node_max_size
+  public_access_cidrs = var.cluster_public_access_cidrs
 
   depends_on = [module.vpc]
 }
@@ -104,6 +105,7 @@ resource "helm_release" "metrics_server" {
   namespace  = "kube-system"
   repository = "https://kubernetes-sigs.github.io/metrics-server/"
   chart      = "metrics-server"
+  version    = "3.14.0"
 
   depends_on = [module.eks]
 }
@@ -166,8 +168,8 @@ module "rds" {
   # Пароль генерує Terraform і передає Django через Kubernetes Secret (нижче)
   password = random_password.db.result
 
-  vpc_id              = module.vpc.vpc_id
-  subnet_ids          = module.vpc.private_subnet_ids
+  vpc_id     = module.vpc.vpc_id
+  subnet_ids = module.vpc.private_subnet_ids
   # Доступ до порту 5432 лише з вузлів EKS (їхня Security Group), не з усієї VPC
   allowed_security_group_ids = [module.eks.cluster_security_group_id]
 

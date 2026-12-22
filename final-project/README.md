@@ -3,8 +3,47 @@
 Terraform розгортає: VPC, EKS, ECR, RDS (PostgreSQL), Jenkins, Argo CD, Prometheus і Grafana.
 
 - **CI/CD:** коміт у `main` → Jenkins збирає образ (Kaniko) і пушить в ECR → оновлює тег у репозиторії `django-app-charts` → Argo CD розгортає Django в EKS.
-- **Безпека:** вузли EKS і RDS у приватних підмережах; RDS приймає з'єднання лише від Security Group кластера; Jenkins пушить в ECR через IAM-роль (IRSA), без ключів; паролі генерує Terraform і передає в кластер як Secret; Jenkins, Argo CD і Grafana доступні лише через port-forward.
+- **Застосунок:** Django працює через gunicorn від непривілейованого користувача.
+- **Безпека:** вузли EKS і RDS у приватних підмережах; Kubernetes API доступний лише з дозволених IP (`cluster_public_access_cidrs`); RDS приймає з'єднання лише від Security Group кластера; Jenkins пушить в ECR через IAM-роль (IRSA), без ключів; паролі генерує Terraform і передає в кластер як Secret; Jenkins, Argo CD і Grafana доступні лише через port-forward.
 - **Моніторинг і масштабування:** Prometheus + Grafana (namespace `monitoring`), HPA для Django (2-6 подів при CPU > 70%).
+
+## Архітектура
+
+```mermaid
+flowchart LR
+    dev([Розробник]) -- git push --> app[(GitHub<br/>my-microservice-project)]
+    jenkins -- оновлює тег --> charts[(GitHub<br/>django-app-charts)]
+
+    subgraph AWS["AWS, eu-west-2"]
+        ecr[(ECR<br/>django-app)]
+        s3[(S3 + DynamoDB<br/>стан Terraform)]
+        subgraph VPC["VPC 10.0.0.0/16"]
+            subgraph PUB["Публічні підмережі"]
+                lb[LoadBalancer]
+                nat[NAT Gateway]
+            end
+            subgraph PRIV["Приватні підмережі"]
+                subgraph EKS["EKS"]
+                    jenkins[Jenkins + Kaniko]
+                    argocd[Argo CD]
+                    django[Django + HPA]
+                    mon[Prometheus + Grafana]
+                end
+                rds[(RDS PostgreSQL)]
+            end
+        end
+    end
+
+    app -- опитування --> jenkins
+    jenkins -- push образу, IRSA --> ecr
+    charts -- стежить --> argocd
+    argocd -- розгортає --> django
+    ecr -- pull --> django
+    django -- 5432, лише з SG кластера --> rds
+    mon -- метрики --> django
+    users([Користувачі]) -- HTTP --> lb --> django
+    EKS -- вихід в інтернет --> nat
+```
 
 ## Структура
 
@@ -44,7 +83,10 @@ git push -u origin main
 ```sh
 cd my-microservice-project/final-project
 cp terraform.tfvars.example terraform.tfvars    # заповніть github_*, app_repo_url, charts_repo_url
+curl -s https://checkip.amazonaws.com           # ваша IP → cluster_public_access_cidrs = ["x.x.x.x/32"]
 ```
+
+Якщо ваша IP зміниться, kubectl і Terraform не підключаться до кластера: оновіть `cluster_public_access_cidrs` і виконайте `terraform apply -target=module.eks` (цей модуль працює лише з AWS API).
 
 **3. Інфраструктура.** Блок `backend "s3"` у `backend.tf` має бути закоментований:
 

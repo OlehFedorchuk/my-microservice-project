@@ -34,6 +34,9 @@ resource "aws_eks_cluster" "this" {
     subnet_ids              = var.subnet_ids
     endpoint_private_access = true
     endpoint_public_access  = true
+    # Kubernetes API з інтернету доступний лише з дозволених адрес
+    # (Terraform і kubectl адміністратора); вузли ходять через приватний endpoint
+    public_access_cidrs = var.public_access_cidrs
   }
 
   depends_on = [aws_iam_role_policy_attachment.cluster]

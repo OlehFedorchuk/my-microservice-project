@@ -25,12 +25,12 @@ resource "aws_db_instance" "this" {
   parameter_group_name   = aws_db_parameter_group.this.name
   publicly_accessible    = var.publicly_accessible
 
-  backup_retention_period    = var.backup_retention_period
-  deletion_protection        = var.deletion_protection
-  skip_final_snapshot        = var.skip_final_snapshot
-  final_snapshot_identifier  = var.skip_final_snapshot ? null : "${var.name}-final"
-  copy_tags_to_snapshot      = true
-  apply_immediately          = var.apply_immediately
+  backup_retention_period     = var.backup_retention_period
+  deletion_protection         = var.deletion_protection
+  skip_final_snapshot         = var.skip_final_snapshot
+  final_snapshot_identifier   = var.skip_final_snapshot ? null : "${var.name}-final"
+  copy_tags_to_snapshot       = true
+  apply_immediately           = var.apply_immediately
   auto_minor_version_upgrade  = var.auto_minor_version_upgrade
   allow_major_version_upgrade = var.allow_major_version_upgrade
 

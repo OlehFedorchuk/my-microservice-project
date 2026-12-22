@@ -33,7 +33,7 @@ output "username" {
 
 output "master_user_secret_arn" {
   description = "ARN секрету в Secrets Manager з паролем (якщо пароль генерує AWS)"
-  value = var.use_aurora ? one(flatten(aws_rds_cluster.this[*].master_user_secret[*].secret_arn)) : one(flatten(aws_db_instance.this[*].master_user_secret[*].secret_arn))
+  value       = var.use_aurora ? one(flatten(aws_rds_cluster.this[*].master_user_secret[*].secret_arn)) : one(flatten(aws_db_instance.this[*].master_user_secret[*].secret_arn))
 }
 
 output "engine" {
