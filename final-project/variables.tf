@@ -44,3 +44,13 @@ variable "use_aurora" {
   type        = bool
   default     = false
 }
+
+variable "cluster_public_access_cidrs" {
+  description = "Адреси, з яких дозволено доступ до Kubernetes API (ваша IP у форматі x.x.x.x/32)"
+  type        = list(string)
+
+  validation {
+    condition     = length(var.cluster_public_access_cidrs) > 0 && !contains(var.cluster_public_access_cidrs, "0.0.0.0/0")
+    error_message = "Вкажіть конкретні адреси (наприклад \"203.0.113.10/32\"), а не 0.0.0.0/0."
+  }
+}

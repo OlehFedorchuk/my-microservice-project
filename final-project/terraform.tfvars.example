@@ -9,6 +9,10 @@ app_repo_url = "https://github.com/your-github-user/my-microservice-project.git"
 # Окремий репозиторій з Helm-чартом: за ним стежить Argo CD, у нього Jenkins пушить тег
 charts_repo_url = "https://github.com/your-github-user/django-app-charts.git"
 
+# Хто має доступ до Kubernetes API (Terraform, kubectl). Ваша IP:
+#   curl -s https://checkip.amazonaws.com
+cluster_public_access_cidrs = ["203.0.113.10/32"]
+
 # Значення за замовчуванням (змініть, якщо структура репозиторіїв інша):
 # app_context_dir  = "final-project/Django"
 # jenkinsfile_path = "final-project/Django/Jenkinsfile"

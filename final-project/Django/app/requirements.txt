@@ -1,3 +1,4 @@
 Django>=5.1,<6.0
 psycopg[binary]>=3.2,<4.0
 whitenoise
+gunicorn>=27.0,<28.0
