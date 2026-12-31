@@ -20,7 +20,8 @@ from django.http import HttpResponse
 from django.urls import path
 
 def index(request):
-    return HttpResponse("<h1>Django on EKS</h1><p>Version 2: deployed by Jenkins + Argo CD</p>")
+    return HttpResponse("<h1>Django on EKS</h1><p>Version 2: deployed by Jenkins + Argo CD UPDATED!"
+    "</p>")
 
 urlpatterns = [
     path("", index),
